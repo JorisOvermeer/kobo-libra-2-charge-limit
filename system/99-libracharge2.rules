@@ -1,0 +1,3 @@
+KERNEL=="loop0", RUN+="/usr/local/libracharge2/service.sh boot"
+SUBSYSTEM=="power_supply", ACTION=="change", RUN+="/usr/local/libracharge2/service.sh event"
+SUBSYSTEM=="power_supply", ACTION=="add", RUN+="/usr/local/libracharge2/service.sh event"

@@ -1,0 +1,53 @@
+# Kobo Libra 2 Charge Limit
+
+Set a persistent charging limit from NickelMenu or KOReader. Both interfaces control the same background service. The default is off. Choose 80% once and the setting survives unplugging and restarting. Charging can resume at 75%. KOReader also offers 70% and 90%.
+
+**Compatibility:** Community project for Kobo Libra 2 (N418, code 388). The owner reports successful cutoff, including in standby, on a BD71828 device running firmware 4.38.23852. Other firmware and hardware revisions are unverified. A Ricoh device requires a supported charge_behaviour switch. The service uses existing Linux driver controls and does not write chip registers directly.
+
+## Install from Releases
+
+Back up your reader first. This experimental package installs a system service with root privileges. Disable existing charging tools, confirm normal charging and restart. Use only a release you trust. Choose the individual assets under Releases, not the automatically generated source archive.
+
+1. Connect the reader over USB. If using KOReader, extract `libracharge.koplugin.zip` and place the entire `libracharge.koplugin` folder in `.adds/koreader/plugins/`, replacing the older copy. NickelMenu users can skip the plugin.
+2. Both interfaces require `KoboRoot.tgz`. Leave it compressed and copy it to `.kobo/`. Do not overwrite another pending update. On macOS press Command-Shift-. to show hidden folders.
+3. Eject, disconnect and let the Kobo complete its update. The service adds entries to an existing NickelMenu installation. In KOReader open Tools → Libra 2 Charge.
+4. Choose **Check support and save report**. If unsupported, leave the limit disabled. On a supported device, select **Always limit charging to 80%**. Keep the Kobo awake for the first test with a wall charger and confirm that the charge level stabilizes. Use **Is the charge limit on?** to check progress.
+
+## Controls and limitations
+
+- **Charge to 100% once** suspends the limit until unplugging or restarting. **Turn off charge limit** disables it until re-enabled.
+- After requesting a pause, the service waits at least ten seconds before assessing current. Six consecutive readings within ±5 mA, at least ten seconds apart, suggest battery rest. They cannot establish continuous electrical bypass. KOReader shows the samples under **Check battery rest and current**.
+- A missed power event, sleep, USB storage mode or a firmware update can interrupt monitoring. The limit cannot be enforced while powered off. If charging continues beyond the target, disconnect and check the report. If normal charging fails to resume, turn off the limit, restart and verify before further use.
+- For issues, include firmware, chip and a description of what happened. Review `LibraCharge-report.txt` for personal information before sharing.
+
+## Uninstall
+
+Turn off the limit, confirm normal charging and wait at least ten seconds. Choose **Remove charge service** in KOReader. Remove the plugin folder over USB and restart. Deleting the plugin alone leaves the service installed.
+
+For NickelMenu alone, put a plain text file named `remove-libracharge` in `.adds/nm/` with the following line. Eject and choose **Remove Libra 2 Charge**. Delete the temporary file after removal and restart.
+
+```text
+menu_item :main :Remove Libra 2 Charge :cmd_output :8000:sh /usr/local/libracharge2/service.sh remove
+```
+
+## Source and tests
+
+The service, udev rule and NickelMenu entries are in `system/`. The KOReader interface is in `libracharge.koplugin/`. The installer adds files under `/usr/local/libracharge2/` and `/etc/udev/rules.d/99-libracharge2.rules`.
+
+From the repository root with Python 3.12+, dash and LuaJIT installed, run:
+
+```sh
+python3 build.py
+python3 tests/test.py
+luajit tests/menu.lua
+```
+
+The build produces both archives and SHA256SUMS in `release/`. The tests use simulated devices and mocked KOReader menus.
+
+## Acknowledgments
+
+Inspired by [André Cheng’s e-reader charge limiter](https://github.com/chengandre/ereader-charge-limit) and the [Clara BW KOReader plugin](https://github.com/jopidovba-a11y/Charge-Limit-For-Kobo-Clara-BW-Koreader-Plugin). Independent project for [NickelMenu](https://github.com/pgaskin/NickelMenu) and [KOReader](https://github.com/koreader/koreader). Unaffiliated with Kobo.
+
+## License
+
+[MIT License](LICENSE) © 2026 Joris Overmeer.

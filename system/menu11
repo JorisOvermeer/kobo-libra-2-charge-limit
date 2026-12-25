@@ -1,0 +1,5 @@
+# Libra 2 Charge v1.1
+menu_item :main :Check support and save report :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh report
+menu_item :main :Limit this charge to 80% :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh nickel
+menu_item :main :Is the charge limit on? :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh status
+menu_item :main :Turn off limit and allow 100% :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh stop

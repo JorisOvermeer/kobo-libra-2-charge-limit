@@ -1,0 +1,5 @@
+# Libra 2 Charge v1
+menu_item :main :Charge - hardware report :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh report
+menu_item :main :Charge - start 80% session :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh nickel
+menu_item :main :Charge - status :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh status
+menu_item :main :Charge - stop and restore :cmd_output :8000:sh /mnt/onboard/.adds/libracharge/service.sh stop
