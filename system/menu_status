@@ -1,0 +1,1 @@
+menu_item :main :Libra 2 Charge :cmd_output :8000:sh /usr/local/libracharge2/service.sh summary

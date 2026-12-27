@@ -20,64 +20,17 @@ ask() {
     dialog dlgConfirmAcceptReject "Libra 2 Charge" "$1" "$2" "$3"
 }
 
-# Both buttons navigate. Hide the X and ignore outside taps here because
-# Nickel reports those exactly like pressing the second button.
-branch() {
-    qndb -m dlgConfirmCreate &&
-    qndb -m dlgConfirmSetTitle "Libra 2 Charge" &&
-    qndb -m dlgConfirmSetBody "$1" &&
-    qndb -m dlgConfirmSetAccept "$2" &&
-    qndb -m dlgConfirmSetReject "$3" &&
-    qndb -m dlgConfirmSetModal true &&
-    qndb -m dlgConfirmShowClose false || exit 1
-    dialog dlgConfirmShow
-}
-
-status=$(sh "$service" status) || exit 1
-ask "$status" "Options" "Close"
+status=$(sh "$service" summary) || exit 1
+ask "$status" "Uninstall" "Close"
 [ "$choice" = yes ] || exit 0
-branch "Change charging settings or open battery readings and maintenance." "Charging" "Tools"
-if [ "$choice" = yes ]; then
-    branch "Change the saved maximum or allow one full charge." "Limit" "100% once"
-    if [ "$choice" = yes ]; then
-        branch "Choose a group of limits. Off allows full charging." "70% or 80%" "90% or Off"
-        if [ "$choice" = yes ]; then
-            branch "Choose a maximum for every charge." "70%" "80%"
-            if [ "$choice" = yes ]; then limit=70; else limit=80; fi
-        else
-            branch "Save a 90% maximum or allow full charging." "90%" "Turn off"
-            if [ "$choice" = yes ]; then limit=90; else limit=off; fi
-        fi
-        if [ "$limit" = off ]; then
-            ask "Allow full charging until you enable the limit again?" "Turn off" "Cancel"
-            set -- disable
-        else
-            ask "Save a $limit% limit and cancel any one-time override? Charging can resume at $((limit-5))%." "Save $limit%" "Cancel"
-            set -- enable "$limit"
-        fi
-    else
-        ask "Allow full charging until unplugging or restarting?" "100% once" "Cancel"
-        set -- once
-    fi
+ask "Turn off the limit and uninstall the shared charge service and its NickelMenu entry? KOReader charging controls will stop working. The KOReader plugin files will stay installed." "Uninstall" "Cancel"
+[ "$choice" = yes ] || exit 0
+
+# Keep the service in place if restoring normal charging is still pending.
+if sh "$service" disable >/dev/null; then
+    sleep 10
+    result=$(sh "$service" remove) || result="Removal failed. Check the service before retrying."
 else
-    branch "View battery readings, save a report or remove the service." "Readings" "Maintenance"
-    if [ "$choice" = yes ]; then
-        branch "View the last six charging events or check battery rest and current." "Activity" "Rest & current"
-        if [ "$choice" = yes ]; then set -- activity; else set -- resting; fi
-    else
-        branch "Check support and save a report or review removal instructions." "Report" "Removal"
-        if [ "$choice" = yes ]; then
-            ask "Check support and save LibraCharge-report.txt?" "Save report" "Cancel"
-            set -- report
-        else
-            ask "Remove the charge service and its NickelMenu entry? Turn off the limit first, verify normal charging and wait 10 seconds. Remove the KOReader plugin separately." "Remove service" "Cancel"
-            set -- remove
-        fi
-    fi
+    result="Could not disable the limit. The service is still installed."
 fi
-case "$1" in
-    activity|resting) ;;
-    *) [ "$choice" = yes ] || exit 0 ;;
-esac
-result=$(sh "$service" "$@" 2>&1)
-qndb -m dlgConfirmAccept "Libra 2 Charge" "${result:-No response. Check charging status.}" "Close"
+qndb -m dlgConfirmAccept "Libra 2 Charge" "$result" "Close"

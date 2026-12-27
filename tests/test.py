@@ -80,7 +80,8 @@ with tempfile.TemporaryDirectory() as td:
         write(nm,'custom')
         run('setup');assert val(nm)=='custom'
         nm.write_bytes((d/'menu11').read_bytes())
-        run('setup');assert val(nm)==val(d/'menu22')
+        run('setup');assert val(nm)==val(d/'menu_status')
+        nm.write_bytes((d/'menu22').read_bytes())
         cli=t/'usr/bin/qndb'
         write(cli,'#!/bin/sh')
         cli.chmod(0o755)
@@ -89,10 +90,12 @@ with tempfile.TemporaryDirectory() as td:
         run('setup');assert val(nm)==val(d/'menu')
         assert val(nm).count('menu_item')==1
         marker.unlink()
-        run('boot');wait(lambda:val(nm)==val(d/'menu22'))
+        run('boot');wait(lambda:val(nm)==val(d/'menu_status'))
+        assert 'Charge limit OFF\nMaximum charge 100%' in run('summary')
         assert 'Limit OFF' in run('status') and not (r/'run').exists()
         unplug()
         assert 'Unplugged' in run('enable','80')
+        assert 'Charge limit ON\nMaximum charge 80%\nUnplugged' in run('summary')
         assert val(cfg)=='80' and not (r/'run').exists()
         assert 'Connect' in run('once')
         print('PASS boot defaults, menu migration, idle unplugged',flush=True)
@@ -151,6 +154,7 @@ with tempfile.TemporaryDirectory() as td:
         write(b/'capacity',75);check();wait(lambda:val(switch)=='1')
         write(b/'capacity',80);check();off()
         run('once');wait(lambda:val(switch)=='1')
+        assert 'temporarily OFF\nMaximum charge 100% this time\nSaved limit 80%' in run('summary')
         assert '100% allowed' in run('status') and val(cfg)=='80'
         unplug();plug()
         assert not (r/'override').exists()

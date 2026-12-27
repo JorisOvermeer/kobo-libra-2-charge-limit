@@ -1,6 +1,6 @@
 # Kobo Libra 2 Charge Limit
 
-Set a persistent charging limit from NickelMenu or KOReader. Both interfaces control the same background service. The default is off. Choose 80% once and the setting survives unplugging and restarting. Charging can resume at 75%. KOReader and compact NickelMenu also offer 70% and 90%.
+Set a persistent 70%, 80% or 90% charging limit in KOReader. Check the saved setting in NickelMenu. The default is off. Charging can resume five percentage points below the selected limit.
 
 **Compatibility:** Community project for Kobo Libra 2 (N418, code 388). The owner reports successful cutoff, including in standby, on a BD71828 device running firmware 4.38.23852. Other firmware and hardware revisions are unverified. A Ricoh device requires a supported charge_behaviour switch. The service uses existing Linux driver controls and does not write chip registers directly.
 
@@ -8,27 +8,18 @@ Set a persistent charging limit from NickelMenu or KOReader. Both interfaces con
 
 Back up your reader first. This experimental package installs a system service with root privileges. Disable existing charging tools, confirm normal charging and restart. Use only a release you trust. Choose the individual assets under Releases, not the automatically generated source archive.
 
-1. Connect the reader over USB. If using KOReader, extract `libracharge.koplugin.zip` and place the entire `libracharge.koplugin` folder in `.adds/koreader/plugins/`, replacing the older copy. NickelMenu users can skip the plugin.
+1. Connect the reader over USB. To configure the limit, extract `libracharge.koplugin.zip` and place the entire `libracharge.koplugin` folder in `.adds/koreader/plugins/`, replacing the older copy. Existing users can keep their installed KOReader plugin.
 2. Both interfaces require `KoboRoot.tgz`. Leave it compressed and copy it to `.kobo/`. Do not overwrite another pending update. On macOS press Command-Shift-. to show hidden folders.
 3. Eject, disconnect and let the Kobo complete its update. The service configures an existing NickelMenu installation. See below for compact mode. In KOReader open Tools → Libra 2 Charge.
-4. Choose **Check support and save report** under Maintenance in KOReader or use the NickelMenu report action. If unsupported, leave the limit disabled. On a supported device, select **Charge limit → 80%** in KOReader or the 80% option in NickelMenu. Keep the Kobo awake for the first test with a wall charger and confirm that the charge level stabilizes. Open **Charging status** in KOReader or **Libra 2 Charge** in compact NickelMenu mode to check progress.
+4. In KOReader choose **Maintenance → Check support and save report**. If supported, choose **Charge limit** and a maximum. Keep the Kobo awake for the first test with a wall charger and confirm that the charge level stabilizes.
 
 ## Compact NickelMenu
 
-With [NickelDBus 0.2.0](https://github.com/shermp/NickelDBus/releases/tag/0.2.0) installed, the charging controls share a single entry. Open **Libra 2 Charge** to see charging status, then choose **Options**.
+Open **NickelMenu → Libra 2 Charge** to see whether the charge limit is on and the maximum charge, even when unplugged. A one-time override shows 100% and the saved limit. Use KOReader to change settings or view diagnostics.
 
-- **Charging → Limit** offers 70%, 80%, 90% or Off. Pick the pair containing your choice, then select and confirm it.
-- **Charging → 100% once** allows a full charge until unplugging or restarting.
-- **Tools → Readings** shows the last six charging events under **Activity** or battery rest and current under **Rest & current**.
-- **Tools → Maintenance** lets you save a support report or remove the charging service. Removal requires confirmation and the service refuses it while the limit is enabled.
+With [NickelDBus 0.2.0](https://github.com/shermp/NickelDBus/releases/tag/0.2.0), the popup offers **Uninstall** and **Close**. Without NickelDBus, the single entry displays status only. Custom menu files are preserved.
 
-The charging algorithm and KOReader plugin are unchanged. Only the charge service's KoboRoot.tgz needs updating if you already use compact mode.
-
-Install NickelDBus first if needed. Copy its KoboRoot.tgz into .kobo, eject and wait for the reboot. Repeat separately with this release's KoboRoot.tgz. The two packages have the same filename. Never overwrite a pending update.
-
-Without NickelDBus the five original entries remain available. Custom menu files are preserved. The charging logic and KOReader plugin are unchanged. Popup tests use simulated dialogs. Physical device verification is pending.
-
-If you keep the original five entries, use **Is the charge limit on?** for status. Removing NickelDBus restores those entries on reboot. Switching menus leaves the saved limit unchanged.
+Confirming **Uninstall** turns off the limit, waits ten seconds and requests removal of the shared service and its NickelMenu entry. If the monitor is still running or the driver pause is unresolved, removal is blocked. KOReader charging controls require the service. Remove the KOReader plugin folder separately if desired.
 
 ## Controls and limitations
 
@@ -44,11 +35,7 @@ If you keep the original five entries, use **Is the charge limit on?** for statu
 
 Turn off the limit, confirm normal charging and wait at least ten seconds. Choose **Maintenance → Remove charge service** in KOReader. Remove the plugin folder over USB and restart. Deleting the plugin alone leaves the service installed.
 
-In compact NickelMenu, choose **Options → Tools → Maintenance → Removal** and confirm. For the original five-entry menu, put a plain text file named `remove-libracharge` in `.adds/nm/` with the following line. Eject and choose **Remove Libra 2 Charge**. Delete the temporary file after removal and restart.
-
-```text
-menu_item :main :Remove Libra 2 Charge :cmd_output :8000:sh /usr/local/libracharge2/service.sh remove
-```
+In NickelMenu with NickelDBus, choose **Libra 2 Charge → Uninstall** and confirm. Without NickelDBus, use KOReader to remove the service.
 
 ## Source and tests
 

@@ -448,13 +448,13 @@ ko_running() {
 menu_install() {
     device_ok && [ -d /mnt/onboard/.adds/nm ] || return
     [ ! -L "$NM" ] || return
-    template=$D/menu22
+    template=$D/menu_status
     if [ -x /usr/bin/qndb ] && [ -f /mnt/onboard/.adds/nickeldbus ]; then
         template=$D/menu
     fi
     cmp -s "$template" "$NM" && return
     if [ ! -e "$NM" ] || cmp -s "$D/menu10" "$NM" || cmp -s "$D/menu11" "$NM" ||
-        cmp -s "$D/menu22" "$NM" || cmp -s "$D/menu" "$NM"; then
+        cmp -s "$D/menu22" "$NM" || cmp -s "$D/menu_status" "$NM" || cmp -s "$D/menu" "$NM"; then
         cp "$template" /mnt/onboard/.adds/libracharge2.new &&
             mv -f /mnt/onboard/.adds/libracharge2.new "$NM"
     fi
@@ -546,6 +546,25 @@ case "$1" in
     event) kick; exit 0 ;;
     sync) kick; echo "Checked" ;;
     status) describe ;;
+    summary)
+        preference
+        if [ "$pref" = off ]; then
+            printf 'Charge limit OFF\nMaximum charge 100%%\n'
+        elif [ -e "$R/override" ]; then
+            printf 'Charge limit temporarily OFF\nMaximum charge 100%% this time\nSaved limit %s%%\n' "$pref"
+        else
+            printf 'Charge limit ON\nMaximum charge %s%%\n' "$pref"
+        fi
+        if [ -e "$R/held" ] && { [ ! -f "$R/pid" ] || [ "$pref" = off ] || [ -e "$R/override" ]; }; then
+            echo "Normal charging is unconfirmed."
+        elif [ "$pref" != off ] && [ ! -e "$R/override" ]; then
+            power
+            if [ "$input" = 0 ]; then
+                echo "Unplugged. The limit applies next time you plug in."
+            elif [ "$input" != 1 ] || [ -e "$R/failed" ] || [ ! -f "$R/pid" ] || [ -e "$R/stop" ]; then
+                echo "Monitoring unconfirmed. Check charging status in KOReader."
+            fi
+        fi ;;
     probe) identify; report ;;
     explain) identify; explain ;;
     activity)
@@ -599,8 +618,8 @@ case "$1" in
         fi
         device_ok || exit 1
         rm -f "$RULE" || exit 1
-        if cmp -s "$NM" "$D/menu" || cmp -s "$NM" "$D/menu22"; then rm -f "$NM"; fi
-        rm -f "$D/menu" "$D/menu10" "$D/menu11" "$D/menu22" "$D/popup.sh" "$CFG" "$SELF"
+        if cmp -s "$NM" "$D/menu" || cmp -s "$NM" "$D/menu_status" || cmp -s "$NM" "$D/menu22"; then rm -f "$NM"; fi
+        rm -f "$D/menu" "$D/menu10" "$D/menu11" "$D/menu22" "$D/menu_status" "$D/popup.sh" "$CFG" "$SELF"
         rmdir "$D" 2>/dev/null || :
         echo "Service removed. Remove the optional plugin and restart." ;;
     run) run "$2";;

@@ -4,7 +4,7 @@ os.chdir(Path(__file__).parent)
 out=Path('release')
 out.mkdir(exist_ok=True)
 files={ 'etc/udev/rules.d/99-libracharge2.rules':Path('system/99-libracharge2.rules')}
-for name in ['menu','menu10','menu11','menu22','popup.sh','service.sh']:
+for name in ['menu','menu10','menu11','menu22','menu_status','popup.sh','service.sh']:
     files['usr/local/libracharge2/'+name]=Path('system')/name
 archive=out/'KoboRoot.tgz'
 with archive.open('wb') as f,gzip.GzipFile(fileobj=f,filename='',mode='wb',mtime=0) as g,tarfile.open(fileobj=g,mode='w',format=tarfile.USTAR_FORMAT) as tar:
