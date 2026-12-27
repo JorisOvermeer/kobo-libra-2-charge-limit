@@ -11,9 +11,12 @@ Back up your reader first. This experimental package installs a system service w
 1. Connect the reader over USB. If using KOReader, extract `libracharge.koplugin.zip` and place the entire `libracharge.koplugin` folder in `.adds/koreader/plugins/`, replacing the older copy. NickelMenu users can skip the plugin.
 2. Both interfaces require `KoboRoot.tgz`. Leave it compressed and copy it to `.kobo/`. Do not overwrite another pending update. On macOS press Command-Shift-. to show hidden folders.
 3. Eject, disconnect and let the Kobo complete its update. The service adds entries to an existing NickelMenu installation. In KOReader open Tools → Libra 2 Charge.
-4. Choose **Check support and save report**. If unsupported, leave the limit disabled. On a supported device, select **Always limit charging to 80%**. Keep the Kobo awake for the first test with a wall charger and confirm that the charge level stabilizes. Use **Is the charge limit on?** to check progress.
+4. Choose **Check support and save report** under Maintenance in KOReader or directly in NickelMenu. If unsupported, leave the limit disabled. On a supported device, select **Charge limit → 80%** in KOReader or **Always limit charging to 80%** in NickelMenu. Keep the Kobo awake for the first test with a wall charger and confirm that the charge level stabilizes. Open **Charging status** in KOReader or **Is the charge limit on?** in NickelMenu to check progress.
 
 ## Controls and limitations
+
+- In KOReader, **Charge limit** shows the saved maximum or Off. Tap it to choose 70%, 80%, 90% or turn the limit off. Selecting a percentage applies it immediately and cancels any one-time override. Cancel leaves it unchanged.
+- **Charging status** shows the saved setting even when unplugged. A saved preference alone does not confirm the physical cutoff. If you already have the v2.2 service, replace only the KOReader plugin folder and restart KOReader.
 
 - **Charge to 100% once** suspends the limit until unplugging or restarting. **Turn off charge limit** disables it until re-enabled.
 - After requesting a pause, the service waits at least ten seconds before assessing current. Six consecutive readings within ±5 mA, at least ten seconds apart, suggest battery rest. They cannot establish continuous electrical bypass. KOReader shows the samples under **Check battery rest and current**.
@@ -22,7 +25,7 @@ Back up your reader first. This experimental package installs a system service w
 
 ## Uninstall
 
-Turn off the limit, confirm normal charging and wait at least ten seconds. Choose **Remove charge service** in KOReader. Remove the plugin folder over USB and restart. Deleting the plugin alone leaves the service installed.
+Turn off the limit, confirm normal charging and wait at least ten seconds. Choose **Maintenance → Remove charge service** in KOReader. Remove the plugin folder over USB and restart. Deleting the plugin alone leaves the service installed.
 
 For NickelMenu alone, put a plain text file named `remove-libracharge` in `.adds/nm/` with the following line. Eject and choose **Remove Libra 2 Charge**. Delete the temporary file after removal and restart.
 
@@ -51,3 +54,9 @@ Inspired by [André Cheng’s e-reader charge limiter](https://github.com/chenga
 ## License
 
 [MIT License](LICENSE) © 2026 Joris Overmeer.
+
+## Maintainer release workflow
+
+Push a version tag such as `v2.3.0` to run the release workflow. Ordinary branch pushes do not publish anything. The workflow builds from the tagged commit, runs simulated device and menu tests, verifies checksums, and creates a GitHub prerelease with the two installation archives and SHA256SUMS. It uses the repository's built-in token. Use a new version for each release.
+
+Optionally commit `release-notes/vX.Y.Z.md` before tagging. If absent, GitHub generates the release notes. Check the Actions tab for logs and the Releases page for the downloads. Review the prerelease before promoting it to stable.

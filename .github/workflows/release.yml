@@ -1,0 +1,48 @@
+name: Publish tested prerelease
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Require a version tag
+        run: |
+          [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install LuaJIT
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luajit
+      - name: Build, test and verify downloads
+        run: |
+          python3 build.py
+          luajit tests/menu.lua
+          python3 tests/test.py
+          (cd release && sha256sum --check SHA256SUMS)
+      - name: Publish prerelease with all three assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          notes=(--generate-notes)
+          if [[ -s "release-notes/$tag.md" ]]; then
+            notes=(--notes-file "release-notes/$tag.md")
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title "Kobo Libra 2 Charge Limit $tag" \
+            "${notes[@]}" release/KoboRoot.tgz release/libracharge.koplugin.zip release/SHA256SUMS

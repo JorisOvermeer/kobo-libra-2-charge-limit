@@ -2,6 +2,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local Device = require("device")
 local UIManager = require("ui/uimanager")
 local InfoMessage = require("ui/widget/infomessage")
+local ButtonDialog = require("ui/widget/buttondialog")
 local ConfirmBox = require("ui/widget/confirmbox")
 local Plugin = WidgetContainer:extend{ name = "libracharge", is_doc_only = false }
 local base = "/tmp/libracharge-v2/"
@@ -82,37 +83,141 @@ function Plugin:onCharging()
 end
 function Plugin:onNotCharging() sync() end
 function Plugin:onCloseWidget() self:cancelAlarm() end
+-- Read the same persistent setting as NickelMenu. The monitor exits on unplug.
+local function preference()
+    local f=io.open(script,"r")
+    if not f then return "unavailable" end
+    f:close()
+    local cfg,_,errno=io.open("/usr/local/libracharge2/limit","r")
+    if not cfg then
+        -- A fresh install has no preference file until the first selection.
+        if errno==2 then return "off" end
+        return "unknown"
+    end
+    local value=cfg:read("*l")
+    cfg:close()
+    if value=="off" then return value end
+    if value=="70" or value=="80" or value=="90" then return tonumber(value) end
+    return "unknown"
+end
+
+local function label(limit)
+    if type(limit)=="number" then return limit.."%" end
+    if limit=="off" then return "Off" end
+    if limit=="unavailable" then return "Service unavailable" end
+    return "Unknown"
+end
+
+local function statusText()
+    local limit=preference()
+    if limit=="unavailable" then
+        return "Charge service unavailable. Install the matching KoboRoot.tgz and restart your Libra 2."
+    end
+    if limit=="unknown" then
+        return "Cannot read the saved charge limit. Check support and save a report."
+    end
+    local lines={}
+    if limit=="off" then
+        lines[1]="Charge limit off"
+        lines[2]="Maximum charge 100%"
+    else
+        lines[1]="Charge limit enabled"
+        lines[2]="Saved maximum "..limit.."%"
+    end
+    local ac=read("/sys/class/power_supply/ac/online"):match("^([01])%s*$")
+    local usb=read("/sys/class/power_supply/usb/online"):match("^([01])%s*$")
+    local held=read(base.."held")~=""
+    if ac=="0" and usb=="0" and not held then
+        if limit~="off" then lines[#lines+1]="Charging can resume at "..(limit-5).."%." end
+        lines[#lines+1]=limit=="off" and "Unplugged. Normal charging is allowed." or
+            "Unplugged. The saved limit applies next time you connect a charger."
+    elseif ac~="1" and usb~="1" and not held and read(base.."pid")=="" then
+        -- Other firmware can use different supply names. Never infer a live
+        -- cutoff from a saved limit, even if a stale session view exists.
+        lines[#lines+1]="No active monitor. Charger connection unknown."
+    else
+        local live=command("status")
+        if live:find("100% allowed this time",1,true) then
+            lines[1]="One-time maximum 100%"
+            live="Your saved limit returns after unplugging or restarting."
+        end
+        lines[#lines+1]=live
+    end
+    return table.concat(lines,"\n")
+end
+
+local function refresh(menu)
+    if menu and menu.updateItems then menu:updateItems() end
+end
+
+function Plugin:chooseLimit(menu)
+    local current=preference()
+    if current=="unavailable" then return show(statusText()) end
+    local dialog
+    local row={}
+    local function choose(value)
+        UIManager:close(dialog)
+        local result
+        if value=="off" then
+            self:cancelAlarm()
+            result=command("disable")
+        else
+            result=command("enable "..value)
+        end
+        refresh(menu)
+        show(result)
+    end
+    for _,v in ipairs({70,80,90}) do
+        local limit=v
+        row[#row+1]={
+            text=(current==limit and "✓ " or "")..limit.."%",
+            callback=function() choose(limit) end,
+        }
+    end
+    dialog=ButtonDialog:new{
+        title="Charge limit · "..label(current).."\nChoose a maximum to save for every charge.",
+        title_align="center",
+        buttons={
+            row,
+            {{text="Turn off limit (100%)",callback=function() choose("off") end}},
+            {{text="Cancel",callback=function() UIManager:close(dialog) end}},
+        },
+    }
+    UIManager:show(dialog)
+end
+
 function Plugin:addToMainMenu(menu)
-    local items={}
-    local function add(label,action,question)
-        local function apply()
-            if action=="once" or action=="disable" then self:cancelAlarm() end
-            show(command(action))
-        end
-        table.insert(items,{text=label,callback=function()
-            if question then
-                UIManager:show(ConfirmBox:new{text=question,ok_text=label,ok_callback=apply})
-            else apply() end
-        end})
-    end
-    add("Is the charge limit on?","status")
-    add("Check support and save report","report")
-    for _,limit in ipairs({80,70,90}) do
-        add("Always limit charging to "..limit.."%","enable "..limit,
-            ("Save a %d%% limit across unplugging and restarts? Charging can resume at %d%%. Keep the Kobo awake for the first test."):format(limit,limit-5))
-    end
-    add("Charge to 100% once","once")
-    add("Turn off charge limit","disable")
-    table.insert(items,{text="Recent charging activity",callback=function()
-        local lines={}
-        for line in read(base.."events"):gmatch("[^\n]+") do
-            lines[#lines+1]=line
-            if #lines>6 then table.remove(lines,1) end
-        end
-        show(#lines==0 and "No charging activity since startup." or table.concat(lines,"\n"))
-    end})
-    add("Check battery rest and current","resting")
-    add("Remove charge service","remove","Remove automatic charging control and its NickelMenu entries? Turn off the limit first. You must remove this plugin separately.")
+    local items={
+        {
+            text_func=function() return "Charge limit · "..label(preference()) end,
+            keep_menu_open=true,
+            callback=function(touchmenu) self:chooseLimit(touchmenu) end,
+        },
+        {text="Charging status",callback=function() show(statusText()) end},
+        {text="Charge to 100% once",callback=function()
+            self:cancelAlarm()
+            show(command("once"))
+        end,separator=true},
+        {text="Recent charging activity",callback=function()
+            local lines={}
+            for line in read(base.."events"):gmatch("[^\n]+") do
+                lines[#lines+1]=line
+                if #lines>6 then table.remove(lines,1) end
+            end
+            show(#lines==0 and "No charging activity since startup." or table.concat(lines,"\n"))
+        end},
+        {text="Check battery rest and current",callback=function() show(command("resting")) end},
+        {text="Maintenance",sub_item_table={
+            {text="Check support and save report",callback=function() show(command("report")) end},
+            {text="Remove charge service",callback=function()
+                UIManager:show(ConfirmBox:new{
+                    text="Remove automatic charging control and its NickelMenu entries? Turn off the limit first. Remove this plugin separately.",
+                    ok_text="Remove service",
+                    ok_callback=function() show(command("remove")) end,
+                })
+            end},
+        }},
+    }
     menu.libracharge={text="Libra 2 Charge",sorting_hint="tools",sub_item_table=items}
 end
 return Plugin
