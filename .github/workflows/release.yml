@@ -1,4 +1,4 @@
-name: Publish tested prerelease
+name: Publish tested stable release
 
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           luajit tests/menu.lua
           python3 tests/test.py
           (cd release && sha256sum --check SHA256SUMS)
-      - name: Publish prerelease with all three assets
+      - name: Publish stable release with all three assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -44,5 +44,5 @@ jobs:
             notes=(--notes-file "release-notes/$tag.md")
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --prerelease --title "Kobo Libra 2 Charge Limit $tag" \
+            --verify-tag --title "Kobo Libra 2 Charge Limit $tag" \
             "${notes[@]}" release/KoboRoot.tgz release/libracharge.koplugin.zip release/SHA256SUMS

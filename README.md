@@ -57,6 +57,6 @@ Inspired by [André Cheng’s e-reader charge limiter](https://github.com/chenga
 
 ## Maintainer release workflow
 
-Push a version tag such as `v2.3.0` to run the release workflow. Ordinary branch pushes do not publish anything. The workflow builds from the tagged commit, runs simulated device and menu tests, verifies checksums, and creates a GitHub prerelease with the two installation archives and SHA256SUMS. It uses the repository's built-in token. Use a new version for each release.
+Push a version tag such as `v2.3.0` to run the release workflow. Ordinary branch pushes do not publish anything. The workflow builds from the tagged commit, runs simulated device and menu tests, verifies checksums, and creates a stable GitHub release with the two installation archives and SHA256SUMS. It uses the repository's built-in token. Use a new version for each release.
 
-Optionally commit `release-notes/vX.Y.Z.md` before tagging. If absent, GitHub generates the release notes. Check the Actions tab for logs and the Releases page for the downloads. Review the prerelease before promoting it to stable.
+Optionally commit `release-notes/vX.Y.Z.md` before tagging. If absent, GitHub generates the release notes. Check the Actions tab for logs and the Releases page for the downloads. Review changes before pushing the tag because successful builds publish immediately.
