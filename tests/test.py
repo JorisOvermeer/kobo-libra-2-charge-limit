@@ -76,6 +76,7 @@ with tempfile.TemporaryDirectory() as td:
     nm=t/'mnt/onboard/.adds/nm/libracharge'
     cfg=d/'limit'
     try:
+        assert 'No charging activity' in run('activity')
         write(nm,'custom')
         run('setup');assert val(nm)=='custom'
         nm.write_bytes((d/'menu11').read_bytes())
@@ -169,6 +170,7 @@ with tempfile.TemporaryDirectory() as td:
         held();os.kill(int(val(r/'watch')),signal.SIGKILL);clean()
         print('PASS invalid readings, abnormal current, both process crashes',flush=True)
         run('disable')
+        assert run('activity').splitlines()==val(r/'events').splitlines()[-6:]
         write(chip,'ricoh619')
         behavior=b/'charge_behaviour'
         write(behavior,'[auto] inhibit-charge')

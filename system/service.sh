@@ -548,6 +548,9 @@ case "$1" in
     status) describe ;;
     probe) identify; report ;;
     explain) identify; explain ;;
+    activity)
+        if [ -s "$R/events" ]; then tail -n 6 "$R/events"
+        else echo "No charging activity since startup."; fi ;;
     resting)
         describe
         if [ -f "$R/pid" ] && [ -f "$R/held" ] && [ -f "$R/rest" ]; then

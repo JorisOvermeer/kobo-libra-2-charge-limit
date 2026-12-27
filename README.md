@@ -1,6 +1,6 @@
 # Kobo Libra 2 Charge Limit
 
-Set a persistent charging limit from NickelMenu or KOReader. Both interfaces control the same background service. The default is off. Choose 80% once and the setting survives unplugging and restarting. Charging can resume at 75%. KOReader also offers 70% and 90%.
+Set a persistent charging limit from NickelMenu or KOReader. Both interfaces control the same background service. The default is off. Choose 80% once and the setting survives unplugging and restarting. Charging can resume at 75%. KOReader and compact NickelMenu also offer 70% and 90%.
 
 **Compatibility:** Community project for Kobo Libra 2 (N418, code 388). The owner reports successful cutoff, including in standby, on a BD71828 device running firmware 4.38.23852. Other firmware and hardware revisions are unverified. A Ricoh device requires a supported charge_behaviour switch. The service uses existing Linux driver controls and does not write chip registers directly.
 
@@ -15,7 +15,14 @@ Back up your reader first. This experimental package installs a system service w
 
 ## Compact NickelMenu
 
-With [NickelDBus 0.2.0](https://github.com/shermp/NickelDBus/releases/tag/0.2.0) installed, open **Libra 2 Charge** to see charging status. Choose **Options → Limit** for 80% or Off, or **Options → Other** for a single full charge or a support report. Confirm the action or cancel.
+With [NickelDBus 0.2.0](https://github.com/shermp/NickelDBus/releases/tag/0.2.0) installed, the charging controls share a single entry. Open **Libra 2 Charge** to see charging status, then choose **Options**.
+
+- **Charging → Limit** offers 70%, 80%, 90% or Off. Pick the pair containing your choice, then select and confirm it.
+- **Charging → 100% once** allows a full charge until unplugging or restarting.
+- **Tools → Readings** shows the last six charging events under **Activity** or battery rest and current under **Rest & current**.
+- **Tools → Maintenance** lets you save a support report or remove the charging service. Removal requires confirmation and the service refuses it while the limit is enabled.
+
+The charging algorithm and KOReader plugin are unchanged. Only the charge service's KoboRoot.tgz needs updating if you already use compact mode.
 
 Install NickelDBus first if needed. Copy its KoboRoot.tgz into .kobo, eject and wait for the reboot. Repeat separately with this release's KoboRoot.tgz. The two packages have the same filename. Never overwrite a pending update.
 
@@ -37,7 +44,7 @@ If you keep the original five entries, use **Is the charge limit on?** for statu
 
 Turn off the limit, confirm normal charging and wait at least ten seconds. Choose **Maintenance → Remove charge service** in KOReader. Remove the plugin folder over USB and restart. Deleting the plugin alone leaves the service installed.
 
-For NickelMenu alone, put a plain text file named `remove-libracharge` in `.adds/nm/` with the following line. Eject and choose **Remove Libra 2 Charge**. Delete the temporary file after removal and restart.
+In compact NickelMenu, choose **Options → Tools → Maintenance → Removal** and confirm. For the original five-entry menu, put a plain text file named `remove-libracharge` in `.adds/nm/` with the following line. Eject and choose **Remove Libra 2 Charge**. Delete the temporary file after removal and restart.
 
 ```text
 menu_item :main :Remove Libra 2 Charge :cmd_output :8000:sh /usr/local/libracharge2/service.sh remove

@@ -36,26 +36,48 @@ branch() {
 status=$(sh "$service" status) || exit 1
 ask "$status" "Options" "Close"
 [ "$choice" = yes ] || exit 0
-branch "Set or turn off the limit, allow one full charge, or save a support report." "Limit" "Other"
+branch "Change charging settings or open battery readings and maintenance." "Charging" "Tools"
 if [ "$choice" = yes ]; then
-    branch "Choose a permanent setting. You can cancel on the next screen." "Limit to 80%" "Turn off"
+    branch "Change the saved maximum or allow one full charge." "Limit" "100% once"
     if [ "$choice" = yes ]; then
-        ask "Save an 80% limit and cancel any one-time override?" "Save 80%" "Cancel"
-        set -- enable 80
+        branch "Choose a group of limits. Off allows full charging." "70% or 80%" "90% or Off"
+        if [ "$choice" = yes ]; then
+            branch "Choose a maximum for every charge." "70%" "80%"
+            if [ "$choice" = yes ]; then limit=70; else limit=80; fi
+        else
+            branch "Save a 90% maximum or allow full charging." "90%" "Turn off"
+            if [ "$choice" = yes ]; then limit=90; else limit=off; fi
+        fi
+        if [ "$limit" = off ]; then
+            ask "Allow full charging until you enable the limit again?" "Turn off" "Cancel"
+            set -- disable
+        else
+            ask "Save a $limit% limit and cancel any one-time override? Charging can resume at $((limit-5))%." "Save $limit%" "Cancel"
+            set -- enable "$limit"
+        fi
     else
-        ask "Allow full charging until you enable the limit again?" "Turn off" "Cancel"
-        set -- disable
-    fi
-else
-    branch "Allow one full charge or check support and save a report." "100% once" "Report"
-    if [ "$choice" = yes ]; then
         ask "Allow full charging until unplugging or restarting?" "100% once" "Cancel"
         set -- once
+    fi
+else
+    branch "View battery readings, save a report or remove the service." "Readings" "Maintenance"
+    if [ "$choice" = yes ]; then
+        branch "View the last six charging events or check battery rest and current." "Activity" "Rest & current"
+        if [ "$choice" = yes ]; then set -- activity; else set -- resting; fi
     else
-        ask "Check support and save LibraCharge-report.txt?" "Save report" "Cancel"
-        set -- report
+        branch "Check support and save a report or review removal instructions." "Report" "Removal"
+        if [ "$choice" = yes ]; then
+            ask "Check support and save LibraCharge-report.txt?" "Save report" "Cancel"
+            set -- report
+        else
+            ask "Remove the charge service and its NickelMenu entry? Turn off the limit first, verify normal charging and wait 10 seconds. Remove the KOReader plugin separately." "Remove service" "Cancel"
+            set -- remove
+        fi
     fi
 fi
-[ "$choice" = yes ] || exit 0
+case "$1" in
+    activity|resting) ;;
+    *) [ "$choice" = yes ] || exit 0 ;;
+esac
 result=$(sh "$service" "$@" 2>&1)
 qndb -m dlgConfirmAccept "Libra 2 Charge" "${result:-No response. Check charging status.}" "Close"

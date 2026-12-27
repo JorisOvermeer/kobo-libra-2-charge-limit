@@ -33,7 +33,11 @@ echo "dlgConfirmResult $answer"
         if action:
             assert 'dlgConfirmAccept Libra 2 Charge Saved limit 80% Close' in dialogs
     check('0')
-    for route, action in [('111','enable 80'),('110','disable'),('101','once'),('100','report')]:
+    check('1011', 'activity')
+    check('1010', 'resting')
+    for route, action in [('11111','enable 70'), ('11110','enable 80'),
+                          ('11101','enable 90'), ('11100','disable'),
+                          ('110','once'), ('1001','report'), ('1000','remove')]:
         check(route+'1', action)
         check(route+'0')
         check(route+'x', error=True)
