@@ -32,6 +32,7 @@ jobs:
         run: |
           python3 build.py
           luajit tests/menu.lua
+          python3 tests/popup.py
           python3 tests/test.py
           (cd release && sha256sum --check SHA256SUMS)
       - name: Publish stable release with all three assets

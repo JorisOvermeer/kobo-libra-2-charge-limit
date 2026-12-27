@@ -448,9 +448,14 @@ ko_running() {
 menu_install() {
     device_ok && [ -d /mnt/onboard/.adds/nm ] || return
     [ ! -L "$NM" ] || return
-    cmp -s "$D/menu" "$NM" && return
-    if [ ! -e "$NM" ] || cmp -s "$D/menu10" "$NM" || cmp -s "$D/menu11" "$NM"; then
-        cp "$D/menu" /mnt/onboard/.adds/libracharge2.new &&
+    template=$D/menu22
+    if [ -x /usr/bin/qndb ] && [ -f /mnt/onboard/.adds/nickeldbus ]; then
+        template=$D/menu
+    fi
+    cmp -s "$template" "$NM" && return
+    if [ ! -e "$NM" ] || cmp -s "$D/menu10" "$NM" || cmp -s "$D/menu11" "$NM" ||
+        cmp -s "$D/menu22" "$NM" || cmp -s "$D/menu" "$NM"; then
+        cp "$template" /mnt/onboard/.adds/libracharge2.new &&
             mv -f /mnt/onboard/.adds/libracharge2.new "$NM"
     fi
 }
@@ -591,8 +596,8 @@ case "$1" in
         fi
         device_ok || exit 1
         rm -f "$RULE" || exit 1
-        if cmp -s "$NM" "$D/menu"; then rm -f "$NM"; fi
-        rm -f "$D/menu" "$D/menu10" "$D/menu11" "$CFG" "$SELF"
+        if cmp -s "$NM" "$D/menu" || cmp -s "$NM" "$D/menu22"; then rm -f "$NM"; fi
+        rm -f "$D/menu" "$D/menu10" "$D/menu11" "$D/menu22" "$D/popup.sh" "$CFG" "$SELF"
         rmdir "$D" 2>/dev/null || :
         echo "Service removed. Remove the optional plugin and restart." ;;
     run) run "$2";;

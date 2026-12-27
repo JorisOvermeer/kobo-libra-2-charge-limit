@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as td:
     script=d/'service.sh'
     assert script.read_bytes()==service.read_bytes()
     s=script.read_text()
-    for path in ['/sys/','/mnt/','/usr/local/','/etc/udev/','/tmp/libracharge-v2']:
+    for path in ['/usr/bin/qndb','/sys/','/mnt/','/usr/local/','/etc/udev/','/tmp/libracharge-v2']:
         s=s.replace(path,td+path)
     s=s.replace('command -v setsid','command -v sh').replace('setsid sh "$SELF"', 'sh "$SELF"')
     for sec in (15,5,3,2):s=s.replace('sleep '+str(sec)+'\n','sleep 0.3\n')
@@ -79,7 +79,16 @@ with tempfile.TemporaryDirectory() as td:
         write(nm,'custom')
         run('setup');assert val(nm)=='custom'
         nm.write_bytes((d/'menu11').read_bytes())
-        run('boot');wait(lambda:val(nm)==val(d/'menu'))
+        run('setup');assert val(nm)==val(d/'menu22')
+        cli=t/'usr/bin/qndb'
+        write(cli,'#!/bin/sh')
+        cli.chmod(0o755)
+        marker=t/'mnt/onboard/.adds/nickeldbus'
+        write(marker,'installed')
+        run('setup');assert val(nm)==val(d/'menu')
+        assert val(nm).count('menu_item')==1
+        marker.unlink()
+        run('boot');wait(lambda:val(nm)==val(d/'menu22'))
         assert 'Limit OFF' in run('status') and not (r/'run').exists()
         unplug()
         assert 'Unplugged' in run('enable','80')
@@ -97,6 +106,7 @@ with tempfile.TemporaryDirectory() as td:
         write(b/'capacity',90);write(b/'current_now',1017500);write(b/'status','Charging')
         # No additional power event. The service must recover on its own.
         off()
+        wait(lambda:"10-second" in val(r/"view"))
         write(b/'status','Discharging');write(b/'current_now',-8000)
         advance(111);wait(lambda:'supplying power' in val(r/'view'))
         assert val(switch)=='0' and 'Charging stopped' in run('status')

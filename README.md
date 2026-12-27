@@ -10,8 +10,18 @@ Back up your reader first. This experimental package installs a system service w
 
 1. Connect the reader over USB. If using KOReader, extract `libracharge.koplugin.zip` and place the entire `libracharge.koplugin` folder in `.adds/koreader/plugins/`, replacing the older copy. NickelMenu users can skip the plugin.
 2. Both interfaces require `KoboRoot.tgz`. Leave it compressed and copy it to `.kobo/`. Do not overwrite another pending update. On macOS press Command-Shift-. to show hidden folders.
-3. Eject, disconnect and let the Kobo complete its update. The service adds entries to an existing NickelMenu installation. In KOReader open Tools → Libra 2 Charge.
-4. Choose **Check support and save report** under Maintenance in KOReader or directly in NickelMenu. If unsupported, leave the limit disabled. On a supported device, select **Charge limit → 80%** in KOReader or **Always limit charging to 80%** in NickelMenu. Keep the Kobo awake for the first test with a wall charger and confirm that the charge level stabilizes. Open **Charging status** in KOReader or **Is the charge limit on?** in NickelMenu to check progress.
+3. Eject, disconnect and let the Kobo complete its update. The service configures an existing NickelMenu installation. See below for compact mode. In KOReader open Tools → Libra 2 Charge.
+4. Choose **Check support and save report** under Maintenance in KOReader or use the NickelMenu report action. If unsupported, leave the limit disabled. On a supported device, select **Charge limit → 80%** in KOReader or the 80% option in NickelMenu. Keep the Kobo awake for the first test with a wall charger and confirm that the charge level stabilizes. Open **Charging status** in KOReader or **Libra 2 Charge** in compact NickelMenu mode to check progress.
+
+## Compact NickelMenu
+
+With [NickelDBus 0.2.0](https://github.com/shermp/NickelDBus/releases/tag/0.2.0) installed, open **Libra 2 Charge** to see charging status. Choose **Options → Limit** for 80% or Off, or **Options → Other** for a single full charge or a support report. Confirm the action or cancel.
+
+Install NickelDBus first if needed. Copy its KoboRoot.tgz into .kobo, eject and wait for the reboot. Repeat separately with this release's KoboRoot.tgz. The two packages have the same filename. Never overwrite a pending update.
+
+Without NickelDBus the five original entries remain available. Custom menu files are preserved. The charging logic and KOReader plugin are unchanged. Popup tests use simulated dialogs. Physical device verification is pending.
+
+If you keep the original five entries, use **Is the charge limit on?** for status. Removing NickelDBus restores those entries on reboot. Switching menus leaves the saved limit unchanged.
 
 ## Controls and limitations
 
@@ -41,6 +51,7 @@ From the repository root with Python 3.12+, dash and LuaJIT installed, run:
 
 ```sh
 python3 build.py
+python3 tests/popup.py
 python3 tests/test.py
 luajit tests/menu.lua
 ```

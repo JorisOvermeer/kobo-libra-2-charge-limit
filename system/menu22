@@ -1,0 +1,6 @@
+# Libra 2 Charge v2
+menu_item :main :Check support and save report :cmd_output :8000:sh /usr/local/libracharge2/service.sh report
+menu_item :main :Always limit charging to 80% :cmd_output :8000:sh /usr/local/libracharge2/service.sh enable 80
+menu_item :main :Charge to 100% once :cmd_output :8000:sh /usr/local/libracharge2/service.sh once
+menu_item :main :Turn off charge limit :cmd_output :8000:sh /usr/local/libracharge2/service.sh disable
+menu_item :main :Is the charge limit on? :cmd_output :8000:sh /usr/local/libracharge2/service.sh status
